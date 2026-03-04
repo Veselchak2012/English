@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word Safari 🦁 - Learn English!</title>
+  <style>
+    /* ============================================================
+       FONTS & VARIABLES
+       ============================================================ */
+    @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;700;900&display=swap');
+
+    :root {
+      --sky:    #7EC8E3;
+      --sun:    #FFD166;
+      --grass:  #6BCB77;
+      --coral:  #FF6B6B;
+      --purple: #C77DFF;
+      --white:  #FFFDF5;
+      --dark:   #2D3047;
+      --card:   #FFFFFF;
+      --shadow: 0 6px 24px rgba(45,48,71,.13);
+      --radius: 22px;
+      --font-main: 'Baloo 2', cursive;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    /* ============================================================
+       RESET & BASE
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: linear-gradient(160deg, #e0f7fa 0%, #fff9e6 60%, #e8f5e9 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       STARS BACKGROUND DECORATION
+       ============================================================ */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        radial-gradient(circle, #FFD16644 1px, transparent 1px),
+        radial-gradient(circle, #7EC8E333 1.5px, transparent 1.5px);
+      background-size: 60px 60px, 90px 90px;
+      background-position: 0 0, 30px 30px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================================
+       HEADER / NAVIGATION
+       ============================================================ */
+    header {
+      position: relative; z-index: 10;
+      background: var(--dark);
+      color: var(--white);
+      padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.25);
+    }
+
+    .logo {
+      font-family: var(--font-main);
+      font-size: clamp(1.3rem, 4vw, 2rem);
+      font-weight: 800;
+      letter-spacing: 1px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .logo span { color: var(--sun); }
+
+    /* Stars display */
+    .stars-bar {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 1.1rem; font-weight: 700;
+    }
+    .star-icon { font-size: 1.4rem; }
+    #starCount { color: var(--sun); font-size: 1.3rem; font-family: var(--font-main); }
+
+    /* Progress bar */
+    .progress-wrap {
+      display: flex; align-items: center; gap: 8px;
+      font-size: .85rem; font-weight: 700; color: #ccc;
+    }
+    .progress-bar-outer {
+      width: clamp(80px, 14vw, 160px); height: 14px;
+      background: #ffffff28; border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-bar-inner {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--grass), var(--sky));
+      border-radius: 99px;
+      transition: width .5s ease;
+    }
+
+    /* ============================================================
+       MAIN LAYOUT
+       ============================================================ */
+    main {
+      position: relative; z-index: 5;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+    }
+
+    /* ============================================================
+       GAME SELECTOR SCREEN
+       ============================================================ */
+    #modeScreen {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 24px; padding: 20px 0;
+    }
+
+    .mode-title {
+      font-family: var(--font-main);
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      font-weight: 800;
+      color: var(--dark);
+      text-align: center;
+    }
+    .mode-title span { color: var(--coral); }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 18px; width: 100%;
+    }
+
+    .mode-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 28px 16px 22px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      border: 3px solid transparent;
+      transition: transform .18s, border-color .18s, box-shadow .18s;
+      user-select: none;
+    }
+    .mode-card:hover { transform: translateY(-6px) scale(1.03); box-shadow: 0 12px 32px rgba(45,48,71,.18); }
+    .mode-card:active { transform: scale(.97); }
+    .mode-card.c1 { border-color: var(--sky); }
+    .mode-card.c2 { border-color: var(--sun); }
+    .mode-card.c3 { border-color: var(--coral); }
+    .mode-card.c4 { border-color: var(--grass); }
+
+    .mode-emoji { font-size: 3rem; display: block; margin-bottom: 10px; }
+    .mode-name {
+      font-family: var(--font-main);
+      font-weight: 800; font-size: 1.1rem;
+      color: var(--dark);
+      line-height: 1.25;
+    }
+
+    /* ============================================================
+       GAME PANEL (shared)
+       ============================================================ */
+    #gamePanel { display: none; }
+
+    .game-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: clamp(20px, 5vw, 40px);
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column; align-items: center;
+      gap: 22px; min-height: 380px;
+    }
+
+    .game-word-display {
+      font-family: var(--font-main);
+      font-size: clamp(2.2rem, 8vw, 3.8rem);
+      font-weight: 800;
+      color: var(--dark);
+      letter-spacing: 6px;
+      text-align: center;
+    }
+
+    .emoji-big { font-size: clamp(3.5rem, 12vw, 6rem); }
+
+    /* Speak button */
+    .btn-speak {
+      background: var(--sky);
+      color: var(--dark);
+      border: none; border-radius: 50%;
+      width: 72px; height: 72px;
+      font-size: 2rem;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(126,200,227,.5);
+      transition: transform .15s, box-shadow .15s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-speak:hover { transform: scale(1.12); box-shadow: 0 8px 24px rgba(126,200,227,.7); }
+    .btn-speak:active { transform: scale(.93); }
+    .btn-speak.speaking { animation: pulse-speak .5s infinite alternate; }
+    @keyframes pulse-speak { to { transform: scale(1.18); } }
+
+    /* Generic big button */
+    .btn-big {
+      font-family: var(--font-main);
+      font-size: 1.3rem; font-weight: 800;
+      padding: 14px 36px;
+      border: none; border-radius: 99px;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    }
+    .btn-big:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,.16); }
+    .btn-big:active { transform: scale(.96); }
+    .btn-green  { background: var(--grass); color: #fff; }
+    .btn-coral  { background: var(--coral); color: #fff; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-back   { background: #eee; color: var(--dark); font-size: 1rem; padding: 10px 24px; }
+
+    /* Top bar inside game */
+    .game-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; margin-bottom: 4px;
+    }
+    .game-label {
+      font-family: var(--font-main);
+      font-size: clamp(1rem, 3.5vw, 1.4rem);
+      font-weight: 800; color: var(--dark);
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    /* ============================================================
+       EXERCISE 1 — LISTEN & TYPE
+       ============================================================ */
+    .type-input {
+      font-family: var(--font-main);
+      font-size: clamp(1.8rem, 6vw, 3rem);
+      font-weight: 800;
+      letter-spacing: 10px;
+      text-align: center;
+      width: 100%; max-width: 380px;
+      padding: 14px 20px;
+      border: 4px solid var(--sky);
+      border-radius: var(--radius);
+      outline: none;
+      color: var(--dark);
+      background: #f7fcff;
+      transition: border-color .2s;
+    }
+    .type-input:focus { border-color: var(--purple); }
+    .type-input.correct { border-color: var(--grass); background: #f0fff4; }
+    .type-input.wrong   { border-color: var(--coral); background: #fff5f5; }
+
+    /* Coloured letter feedback */
+    .letter-feedback {
+      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+      min-height: 52px;
+    }
+    .ltr {
+      font-family: var(--font-main);
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      font-weight: 800;
+      width: 44px; height: 52px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 10px;
+    }
+    .ltr.ok   { background: #d4edda; color: #276749; }
+    .ltr.err  { background: #fde8e8; color: #c0392b; animation: shake .3s; }
+    .ltr.empty{ background: #f0f0f0; color: #aaa; }
+
+    @keyframes shake {
+      0%,100%{ transform: translateX(0) } 25%{ transform: translateX(-5px) } 75%{ transform: translateX(5px) }
+    }
+
+    /* ============================================================
+       EXERCISE 2 — SORT LETTERS (DRAG)
+       ============================================================ */
+    .sort-area {
+      display: flex; gap: 10px; flex-wrap: wrap;
+      justify-content: center; min-height: 64px;
+      padding: 10px; border-radius: 14px;
+      border: 3px dashed var(--sky);
+      background: #f7fcff;
+      width: 100%; max-width: 460px;
+      transition: background .2s;
+    }
+    .sort-area.drag-over { background: #e0f4ff; border-color: var(--purple); }
+    .sort-target {
+      display: flex; gap: 10px; flex-wrap: wrap;
+      justify-content: center; min-height: 64px;
+      padding: 10px; border-radius: 14px;
+      border: 3px dashed var(--grass);
+      background: #f0fff4;
+      width: 100%; max-width: 460px;
+    }
+
+    .letter-tile {
+      font-family: var(--font-main);
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      font-weight: 800;
+      width: 52px; height: 60px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 12px;
+      background: var(--sun);
+      color: var(--dark);
+      cursor: grab;
+      user-select: none;
+      box-shadow: 0 4px 10px rgba(0,0,0,.13);
+      transition: transform .15s, box-shadow .15s;
+      touch-action: none;
+    }
+    .letter-tile:hover { transform: scale(1.12) rotate(-3deg); }
+    .letter-tile.dragging { opacity: .5; cursor: grabbing; }
+    .letter-tile.placed { background: var(--grass); color: #fff; }
+    .letter-tile.correct-anim { animation: bounce-correct .4s ease; }
+    @keyframes bounce-correct { 0%{transform:scale(1)} 50%{transform:scale(1.3) rotate(8deg)} 100%{transform:scale(1)} }
+
+    /* ============================================================
+       EXERCISE 3 — CHOOSE WORD
+       ============================================================ */
+    .choice-grid {
+      display: flex; flex-direction: column; gap: 14px;
+      width: 100%; max-width: 420px;
+    }
+    .choice-btn {
+      font-family: var(--font-main);
+      font-size: clamp(1.3rem, 4.5vw, 2rem);
+      font-weight: 800;
+      letter-spacing: 4px;
+      padding: 16px 20px;
+      border: 4px solid #ddd;
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--dark);
+      cursor: pointer;
+      text-align: center;
+      transition: transform .15s, border-color .2s, background .2s;
+    }
+    .choice-btn:hover { transform: scale(1.04); border-color: var(--sky); background: #f0f9ff; }
+    .choice-btn.right { border-color: var(--grass); background: #eafff0; color: #1a6b3a; }
+    .choice-btn.wrong { border-color: var(--coral); background: #fff0f0; color: #a52a2a; animation: shake .3s; }
+
+    /* ============================================================
+       EXERCISE 4 — MATCH PICTURE
+       ============================================================ */
+    .match-img { font-size: clamp(4rem, 14vw, 7rem); }
+
+    .match-grid {
+      display: flex; flex-direction: column; gap: 14px;
+      width: 100%; max-width: 420px;
+    }
+    .match-btn {
+      font-family: var(--font-main);
+      font-size: clamp(1.2rem, 4.5vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: 3px;
+      padding: 15px 20px;
+      border: 4px solid var(--purple);
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--dark);
+      cursor: pointer;
+      transition: transform .15s, background .2s;
+    }
+    .match-btn:hover { transform: scale(1.04); background: #f9f0ff; }
+    .match-btn.right { border-color: var(--grass); background: #eafff0; color: #1a6b3a; }
+    .match-btn.wrong { border-color: var(--coral); background: #fff0f0; color: #a52a2a; animation: shake .3s; }
+
+    /* ============================================================
+       SUCCESS OVERLAY
+       ============================================================ */
+    #successOverlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 999;
+      background: rgba(45,48,71,.6);
+      backdrop-filter: blur(6px);
+      align-items: center; justify-content: center;
+    }
+    #successOverlay.show { display: flex; }
+    .success-box {
+      background: var(--white);
+      border-radius: 28px;
+      padding: clamp(28px, 6vw, 52px);
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+      animation: pop-in .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes pop-in { from{transform:scale(.5);opacity:0} to{transform:scale(1);opacity:1} }
+    .success-emoji { font-size: clamp(3rem, 12vw, 5.5rem); display: block; }
+    .success-title {
+      font-family: var(--font-main);
+      font-size: clamp(1.6rem, 6vw, 2.8rem);
+      font-weight: 800; color: var(--dark);
+      margin: 12px 0 6px;
+    }
+    .success-sub { font-size: 1rem; color: #888; margin-bottom: 20px; }
+
+    /* Confetti particles */
+    .confetti-piece {
+      position: fixed; width: 12px; height: 12px;
+      border-radius: 3px;
+      pointer-events: none; z-index: 1000;
+      animation: confetti-fall linear forwards;
+    }
+    @keyframes confetti-fall {
+      0%   { transform: translateY(-40px) rotate(0deg); opacity:1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity:0; }
+    }
+
+    /* Milestone banner */
+    #milestoneBanner {
+      display: none; position: fixed;
+      top: 80px; left: 50%; transform: translateX(-50%);
+      z-index: 900;
+      background: var(--sun);
+      color: var(--dark);
+      font-family: var(--font-main);
+      font-size: clamp(1.1rem, 4vw, 1.6rem);
+      font-weight: 800;
+      padding: 14px 32px;
+      border-radius: 99px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.2);
+      animation: slide-in .5s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes slide-in { from{top:-60px;opacity:0} to{top:80px;opacity:1} }
+
+    /* ============================================================
+       RESULT FEEDBACK BADGE
+       ============================================================ */
+    .result-badge {
+      font-family: var(--font-main);
+      font-size: 1.1rem; font-weight: 800;
+      padding: 8px 20px; border-radius: 99px;
+      display: none;
+    }
+    .result-badge.ok   { background: #d4edda; color: #276749; display: inline-block; }
+    .result-badge.fail { background: #fde8e8; color: #c0392b; display: inline-block; }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 480px) {
+      .mode-grid { grid-template-columns: repeat(2, 1fr); }
+      .letter-tile { width: 44px; height: 52px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header>
+  <div class="logo">🦁 Word <span>Safari</span></div>
+  <div class="stars-bar">
+    <span class="star-icon">⭐</span>
+    <span id="starCount">0</span>
+  </div>
+  <div class="progress-wrap">
+    <span id="progressLabel">0/10</span>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progressBar"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================
+     MAIN
+     ============================================================ -->
+<main>
+
+  <!-- ── MODE SELECTION ── -->
+  <section id="modeScreen">
+    <div class="mode-title">Pick a <span>Game!</span> 🎮</div>
+    <div class="mode-grid">
+      <div class="mode-card c1" onclick="startGame('listen')">
+        <span class="mode-emoji">🔊</span>
+        <div class="mode-name">Listen &amp;<br>Type</div>
+      </div>
+      <div class="mode-card c2" onclick="startGame('sort')">
+        <span class="mode-emoji">🔀</span>
+        <div class="mode-name">Put Letters<br>in Order</div>
+      </div>
+      <div class="mode-card c3" onclick="startGame('choose')">
+        <span class="mode-emoji">✅</span>
+        <div class="mode-name">Choose the<br>Word</div>
+      </div>
+      <div class="mode-card c4" onclick="startGame('match')">
+        <span class="mode-emoji">🖼️</span>
+        <div class="mode-name">Match Picture<br>&amp; Word</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── GAME PANEL ── -->
+  <section id="gamePanel">
+    <div class="game-topbar">
+      <button class="btn-big btn-back" onclick="goHome()">← Back</button>
+      <div class="game-label" id="gameLabel">🔊 Listen &amp; Type</div>
+    </div>
+    <div class="game-card" id="gameCard">
+      <!-- Filled dynamically -->
+    </div>
+  </section>
+
+</main>
+
+<!-- ── SUCCESS OVERLAY ── -->
+<div id="successOverlay">
+  <div class="success-box">
+    <span class="success-emoji">🌟</span>
+    <div class="success-title">Amazing! ⭐</div>
+    <div class="success-sub">You got it right!</div>
+    <button class="btn-big btn-green" onclick="nextQuestion()">Next ➡️</button>
+  </div>
+</div>
+
+<!-- ── MILESTONE BANNER ── -->
+<div id="milestoneBanner">🎉 You are GREAT! 🎉</div>
+
+<script>
+/* ==============================================================
+   WORD DATA — Edit this section to change words & emojis!
+   ============================================================== */
+const WORDS = [
+  { word: 'cat',   emoji: '🐱' },
+  { word: 'dog',   emoji: '🐶' },
+  { word: 'sun',   emoji: '☀️' },
+  { word: 'book',  emoji: '📚' },
+  { word: 'apple', emoji: '🍎' },
+  { word: 'fish',  emoji: '🐟' },
+  { word: 'tree',  emoji: '🌳' },
+  { word: 'ball',  emoji: '⚽' },
+  { word: 'milk',  emoji: '🥛' },
+  { word: 'car',   emoji: '🚗' },
+];
+
+/* ==============================================================
+   GAME STATE
+   ============================================================== */
+let currentMode   = '';       // 'listen' | 'sort' | 'choose' | 'match'
+let currentIndex  = 0;        // index in shuffled WORDS
+let shuffledWords = [];
+let stars         = 0;
+let totalAnswered  = 0;
+let correctStreak  = 0;       // consecutive correct answers
+let dragSrc        = null;    // for drag-and-drop
+
+// Load saved stars from localStorage
+(function initStorage() {
+  const saved = localStorage.getItem('wordSafariStars');
+  if (saved !== null) {
+    stars = parseInt(saved, 10) || 0;
+    document.getElementById('starCount').textContent = stars;
+  }
+})();
+
+/* ==============================================================
+   HELPERS
+   ============================================================== */
+
+/** Shuffle array in place (Fisher-Yates) */
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/** Speak a word using Web Speech API */
+function speak(word) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(word);
+  utt.lang  = 'en-US';
+  utt.rate  = 0.8;   // slower for kids
+  utt.pitch = 1.1;
+  speechSynthesis.speak(utt);
+}
+
+/** Add stars + save */
+function addStar(n = 1) {
+  stars += n;
+  document.getElementById('starCount').textContent = stars;
+  localStorage.setItem('wordSafariStars', stars);
+}
+
+/** Update progress bar */
+function updateProgress() {
+  const pct = Math.round((totalAnswered / WORDS.length) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = totalAnswered + '/' + WORDS.length;
+}
+
+/** Generate wrong word options (for choose / match modes) */
+function getWrongOptions(correctWord, pool, count = 2) {
+  const others = pool.filter(w => w.word !== correctWord);
+  shuffle(others);
+  return others.slice(0, count).map(w => w.word);
+}
+
+/** Launch confetti 🎊 */
+function launchConfetti() {
+  const colors = ['#FFD166','#FF6B6B','#7EC8E3','#6BCB77','#C77DFF'];
+  for (let i = 0; i < 36; i++) {
+    const div = document.createElement('div');
+    div.className = 'confetti-piece';
+    div.style.cssText = `
+      left: ${Math.random()*100}vw;
+      background: ${colors[i % colors.length]};
+      animation-duration: ${0.9 + Math.random()*1.2}s;
+      animation-delay: ${Math.random()*0.4}s;
+    `;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 2400);
+  }
+}
+
+/** Show milestone banner */
+function showMilestone(msg) {
+  const el = document.getElementById('milestoneBanner');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+/** Show success overlay */
+function showSuccess() {
+  launchConfetti();
+  document.getElementById('successOverlay').classList.add('show');
+}
+
+/** Hide success overlay */
+function hideSuccess() {
+  document.getElementById('successOverlay').classList.remove('show');
+}
+
+/* ==============================================================
+   NAVIGATION
+   ============================================================== */
+function goHome() {
+  document.getElementById('modeScreen').style.display = 'flex';
+  document.getElementById('gamePanel').style.display  = 'none';
+  hideSuccess();
+}
+
+function startGame(mode) {
+  currentMode  = mode;
+  currentIndex = 0;
+  shuffledWords = shuffle([...WORDS]);
+  document.getElementById('modeScreen').style.display = 'none';
+  document.getElementById('gamePanel').style.display  = 'block';
+
+  const labels = {
+    listen: '🔊 Listen & Type',
+    sort:   '🔀 Put Letters in Order',
+    choose: '✅ Choose the Word',
+    match:  '🖼️ Match Picture & Word',
+  };
+  document.getElementById('gameLabel').textContent = labels[mode];
+  renderQuestion();
+}
+
+function nextQuestion() {
+  hideSuccess();
+  currentIndex++;
+  if (currentIndex >= shuffledWords.length) {
+    // All done — reset and show menu
+    showMilestone('🏆 All words done! Amazing!');
+    totalAnswered = 0; updateProgress();
+    currentIndex = 0;
+    shuffledWords = shuffle([...WORDS]);
+    goHome();
+    return;
+  }
+  renderQuestion();
+}
+
+/* ==============================================================
+   RENDER QUESTION (dispatcher)
+   ============================================================== */
+function renderQuestion() {
+  const item = shuffledWords[currentIndex];
+  const card = document.getElementById('gameCard');
+  card.innerHTML = '';
+  if (currentMode === 'listen') renderListen(item, card);
+  else if (currentMode === 'sort')   renderSort(item, card);
+  else if (currentMode === 'choose') renderChoose(item, card);
+  else if (currentMode === 'match')  renderMatch(item, card);
+}
+
+/* ==============================================================
+   EXERCISE 1 — LISTEN & TYPE
+   ============================================================== */
+function renderListen(item, card) {
+  const w = item.word;
+  card.innerHTML = `
+    <div style="font-size:1rem;color:#888;font-weight:700;">👂 Listen and type the word!</div>
+    <div class="emoji-big">${item.emoji}</div>
+    <button class="btn-speak" id="speakBtn" onclick="speak('${w}')">🔊</button>
+    <input class="type-input" id="typeInput" type="text"
+           autocomplete="off" autocorrect="off" spellcheck="false"
+           maxlength="${w.length + 4}"
+           placeholder="${'_ '.repeat(w.length).trim()}"
+           oninput="checkType(event,'${w}')" />
+    <div class="letter-feedback" id="letterFeedback"></div>
+    <div class="result-badge" id="resultBadge"></div>
+  `;
+  // Auto-speak on load
+  setTimeout(() => speak(w), 400);
+  document.getElementById('typeInput').focus();
+}
+
+function checkType(e, correct) {
+  const val   = e.target.value.trim().toLowerCase();
+  const input = document.getElementById('typeInput');
+  const fb    = document.getElementById('letterFeedback');
+  const badge = document.getElementById('resultBadge');
+
+  // Build per-letter feedback
+  fb.innerHTML = '';
+  for (let i = 0; i < correct.length; i++) {
+    const span = document.createElement('span');
+    span.className = 'ltr';
+    if (i < val.length) {
+      span.textContent = val[i];
+      span.classList.add(val[i] === correct[i] ? 'ok' : 'err');
+    } else {
+      span.textContent = correct[i];
+      span.classList.add('empty');
+    }
+    fb.appendChild(span);
+  }
+
+  if (val === correct) {
+    input.classList.add('correct');
+    badge.textContent = '✅ Correct!';
+    badge.className = 'result-badge ok';
+    onCorrect();
+  } else if (val.length >= correct.length) {
+    input.classList.add('wrong');
+    badge.textContent = '❌ Try again!';
+    badge.className = 'result-badge fail';
+    setTimeout(() => {
+      input.value = '';
+      input.classList.remove('wrong');
+      badge.className = 'result-badge';
+    }, 900);
+  } else {
+    input.classList.remove('correct','wrong');
+    badge.className = 'result-badge';
+  }
+}
+
+/* ==============================================================
+   EXERCISE 2 — PUT LETTERS IN ORDER (drag & drop + touch)
+   ============================================================== */
+function renderSort(item, card) {
+  const letters = item.word.split('');
+  const shuffled = shuffle([...letters]);
+
+  card.innerHTML = `
+    <div style="font-size:1rem;color:#888;font-weight:700;">🔀 Put the letters in the right order!</div>
+    <div class="emoji-big">${item.emoji}</div>
+    <div class="sort-area" id="sortSource" ondragover="event.preventDefault()" ondrop="dropOnSource(event)">
+      ${shuffled.map((l,i) => `
+        <div class="letter-tile"
+             id="tile_${i}"
+             draggable="true"
+             data-letter="${l}"
+             data-idx="${i}"
+             ondragstart="dragStart(event)"
+             ondragend="dragEnd(event)"
+        >${l.toUpperCase()}</div>
+      `).join('')}
+    </div>
+    <div style="font-size:.9rem;color:#aaa;">drag ↓</div>
+    <div class="sort-target" id="sortTarget"
+         ondragover="dragOverTarget(event)"
+         ondrop="dropOnTarget(event)">
+      <span style="color:#ccc;font-size:.95rem;align-self:center;" id="targetHint">Drop letters here</span>
+    </div>
+    <button class="btn-big btn-green" style="margin-top:4px;" onclick="checkSort('${item.word}')">Check ✔️</button>
+    <div class="result-badge" id="resultBadge"></div>
+  `;
+  initTouchDrag();
+}
+
+function dragStart(e) {
+  dragSrc = e.target;
+  e.target.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', e.target.id);
+}
+function dragEnd(e) { e.target.classList.remove('dragging'); }
+
+function dragOverTarget(e) {
+  e.preventDefault();
+  document.getElementById('sortTarget').classList.add('drag-over');
+}
+
+function dropOnTarget(e) {
+  e.preventDefault();
+  const target = document.getElementById('sortTarget');
+  target.classList.remove('drag-over');
+  if (dragSrc && dragSrc.parentElement.id !== 'sortTarget') {
+    const hint = document.getElementById('targetHint');
+    if (hint) hint.remove();
+    dragSrc.classList.add('placed');
+    target.appendChild(dragSrc);
+  }
+}
+
+function dropOnSource(e) {
+  e.preventDefault();
+  if (dragSrc && dragSrc.parentElement.id === 'sortTarget') {
+    dragSrc.classList.remove('placed');
+    document.getElementById('sortSource').appendChild(dragSrc);
+  }
+}
+
+function checkSort(correct) {
+  const target = document.getElementById('sortTarget');
+  const tiles  = [...target.querySelectorAll('.letter-tile')];
+  const badge  = document.getElementById('resultBadge');
+  if (tiles.length === 0) {
+    badge.textContent = '⬆️ Drag letters here first!';
+    badge.className = 'result-badge fail';
+    return;
+  }
+  const typed = tiles.map(t => t.dataset.letter).join('');
+  if (typed === correct) {
+    tiles.forEach(t => t.classList.add('correct-anim'));
+    onCorrect();
+  } else {
+    badge.textContent = '❌ Try again!';
+    badge.className = 'result-badge fail';
+  }
+}
+
+/** Touch drag support for mobile */
+function initTouchDrag() {
+  let ghost = null, touchTile = null;
+  document.querySelectorAll('.letter-tile').forEach(tile => {
+    tile.addEventListener('touchstart', e => {
+      touchTile = tile;
+      const t = e.touches[0];
+      ghost = tile.cloneNode(true);
+      ghost.style.cssText = `position:fixed;opacity:.8;pointer-events:none;z-index:999;
+        left:${t.clientX - 26}px;top:${t.clientY - 30}px;`;
+      document.body.appendChild(ghost);
+    }, {passive:true});
+    tile.addEventListener('touchmove', e => {
+      if (!ghost) return;
+      const t = e.touches[0];
+      ghost.style.left = t.clientX - 26 + 'px';
+      ghost.style.top  = t.clientY - 30 + 'px';
+    }, {passive:true});
+    tile.addEventListener('touchend', e => {
+      if (ghost) { ghost.remove(); ghost = null; }
+      if (!touchTile) return;
+      const t = e.changedTouches[0];
+      const target = document.getElementById('sortTarget');
+      const source = document.getElementById('sortSource');
+      const tr = target.getBoundingClientRect();
+      const sr = source.getBoundingClientRect();
+      if (t.clientX >= tr.left && t.clientX <= tr.right &&
+          t.clientY >= tr.top  && t.clientY <= tr.bottom) {
+        if (touchTile.parentElement !== target) {
+          const hint = document.getElementById('targetHint');
+          if (hint) hint.remove();
+          touchTile.classList.add('placed');
+          target.appendChild(touchTile);
+        }
+      } else if (t.clientX >= sr.left && t.clientX <= sr.right &&
+                 t.clientY >= sr.top  && t.clientY <= sr.bottom) {
+        if (touchTile.parentElement !== source) {
+          touchTile.classList.remove('placed');
+          source.appendChild(touchTile);
+        }
+      }
+      touchTile = null;
+    });
+  });
+}
+
+/* ==============================================================
+   EXERCISE 3 — CHOOSE THE CORRECT WORD
+   ============================================================== */
+function renderChoose(item, card) {
+  const correct = item.word;
+  const wrongs  = getWrongOptions(correct, WORDS, 2);
+  const options = shuffle([correct, ...wrongs]);
+
+  card.innerHTML = `
+    <div style="font-size:1rem;color:#888;font-weight:700;">🔊 Listen and choose the right word!</div>
+    <button class="btn-speak" onclick="speak('${correct}')">🔊</button>
+    <div class="choice-grid">
+      ${options.map(opt => `
+        <button class="choice-btn" onclick="checkChoice(this,'${opt}','${correct}')">
+          ${opt.toUpperCase()}
+        </button>
+      `).join('')}
+    </div>
+    <div class="result-badge" id="resultBadge"></div>
+  `;
+  setTimeout(() => speak(correct), 400);
+}
+
+function checkChoice(btn, chosen, correct) {
+  // Disable all buttons
+  btn.closest('.choice-grid').querySelectorAll('.choice-btn').forEach(b => {
+    b.onclick = null; b.style.pointerEvents = 'none';
+  });
+  const badge = document.getElementById('resultBadge');
+  if (chosen === correct) {
+    btn.classList.add('right');
+    badge.textContent = '✅ Correct!'; badge.className = 'result-badge ok';
+    onCorrect();
+  } else {
+    btn.classList.add('wrong');
+    badge.textContent = '❌ Wrong!'; badge.className = 'result-badge fail';
+    // Highlight correct
+    btn.closest('.choice-grid').querySelectorAll('.choice-btn').forEach(b => {
+      if (b.textContent.trim() === correct.toUpperCase()) b.classList.add('right');
+    });
+    setTimeout(() => nextQuestion(), 1800);
+  }
+}
+
+/* ==============================================================
+   EXERCISE 4 — MATCH PICTURE & WORD
+   ============================================================== */
+function renderMatch(item, card) {
+  const correct = item.word;
+  const wrongs  = getWrongOptions(correct, WORDS, 3);
+  const options = shuffle([correct, ...wrongs]);
+
+  card.innerHTML = `
+    <div style="font-size:1rem;color:#888;font-weight:700;">🖼️ Which word matches the picture?</div>
+    <div class="match-img">${item.emoji}</div>
+    <div class="match-grid">
+      ${options.map(opt => `
+        <button class="match-btn" onclick="checkMatch(this,'${opt}','${correct}')">
+          ${opt}
+        </button>
+      `).join('')}
+    </div>
+    <div class="result-badge" id="resultBadge"></div>
+  `;
+}
+
+function checkMatch(btn, chosen, correct) {
+  btn.closest('.match-grid').querySelectorAll('.match-btn').forEach(b => {
+    b.onclick = null; b.style.pointerEvents = 'none';
+  });
+  const badge = document.getElementById('resultBadge');
+  if (chosen === correct) {
+    btn.classList.add('right');
+    badge.textContent = '✅ Correct!'; badge.className = 'result-badge ok';
+    onCorrect();
+  } else {
+    btn.classList.add('wrong');
+    badge.textContent = '❌ Wrong!'; badge.className = 'result-badge fail';
+    btn.closest('.match-grid').querySelectorAll('.match-btn').forEach(b => {
+      if (b.textContent.trim() === correct) b.classList.add('right');
+    });
+    setTimeout(() => nextQuestion(), 1800);
+  }
+}
+
+/* ==============================================================
+   ON CORRECT ANSWER (shared logic)
+   ============================================================== */
+function onCorrect() {
+  addStar(1);
+  totalAnswered++;
+  correctStreak++;
+  updateProgress();
+
+  // Milestone check — every 5 correct answers
+  if (correctStreak > 0 && correctStreak % 5 === 0) {
+    showMilestone('🎉 You are GREAT! 🌟');
+  }
+
+  setTimeout(showSuccess, 350);
+}
+</script>
+</body>
+</html>
