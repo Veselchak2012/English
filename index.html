@@ -200,6 +200,17 @@
     .btn-speak.speaking { animation: pulse-speak .5s infinite alternate; }
     @keyframes pulse-speak { to { transform: scale(1.18); } }
 
+    /* Tap-me hint — pulses gently until first tap */
+    .btn-speak.hint-tap {
+      animation: hint-pulse 1.2s ease-in-out infinite;
+      box-shadow: 0 0 0 0 rgba(126,200,227,.7);
+    }
+    @keyframes hint-pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(126,200,227,.7); }
+      70%  { box-shadow: 0 0 0 14px rgba(126,200,227,0); }
+      100% { box-shadow: 0 0 0 0 rgba(126,200,227,0); }
+    }
+
     /* Generic big button */
     .btn-big {
       font-family: var(--font-main);
@@ -568,15 +579,80 @@ function shuffle(arr) {
   return arr;
 }
 
-/** Speak a word using Web Speech API */
-function speak(word) {
+/**
+ * SPEAK — mobile-safe Web Speech API
+ * iOS Safari requires speech to be triggered directly inside a user gesture (tap).
+ * Android needs voices to be loaded first (onvoiceschanged).
+ * We never auto-speak on page load — only on button tap.
+ */
+let _voicesReady = false;
+let _pendingSpeak = null;
+
+function _loadVoices() {
+  const voices = speechSynthesis.getVoices();
+  if (voices.length > 0) {
+    _voicesReady = true;
+    if (_pendingSpeak) { _doSpeak(_pendingSpeak); _pendingSpeak = null; }
+  }
+}
+
+if (window.speechSynthesis) {
+  // Chrome/Android fires onvoiceschanged; iOS has voices immediately
+  speechSynthesis.onvoiceschanged = _loadVoices;
+  _loadVoices(); // try immediately (works on iOS)
+}
+
+function _doSpeak(word) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
   const utt = new SpeechSynthesisUtterance(word);
   utt.lang  = 'en-US';
-  utt.rate  = 0.8;   // slower for kids
+  utt.rate  = 0.8;
   utt.pitch = 1.1;
+
+  // Prefer an English voice if available
+  const voices = speechSynthesis.getVoices();
+  const engVoice = voices.find(v => v.lang.startsWith('en'));
+  if (engVoice) utt.voice = engVoice;
+
+  // Visual feedback on speak button
+  const btn = document.querySelector('.btn-speak');
+  if (btn) {
+    btn.classList.add('speaking');
+    utt.onend = () => btn.classList.remove('speaking');
+    utt.onerror = () => btn.classList.remove('speaking');
+  }
+
   speechSynthesis.speak(utt);
+}
+
+function speak(word) {
+  if (!window.speechSynthesis) {
+    // Fallback: show the word visually if no TTS
+    _showNoSoundTip();
+    return;
+  }
+  if (!_voicesReady) {
+    _loadVoices(); // one more try
+    _pendingSpeak = word;
+    // Still attempt — on iOS voices are often ready by first tap
+    _doSpeak(word);
+    return;
+  }
+  _doSpeak(word);
+}
+
+function _showNoSoundTip() {
+  let tip = document.getElementById('noSoundTip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.id = 'noSoundTip';
+    tip.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);' +
+      'background:#333;color:#fff;padding:10px 20px;border-radius:99px;font-size:.9rem;z-index:9999;';
+    tip.textContent = '🔇 Sound not supported in this browser';
+    document.body.appendChild(tip);
+    setTimeout(() => tip.remove(), 3000);
+  }
 }
 
 /** Add stars + save */
@@ -698,7 +774,7 @@ function renderListen(item, card) {
   card.innerHTML = `
     <div style="font-size:1rem;color:#888;font-weight:700;">👂 Listen and type the word!</div>
     <div class="emoji-big">${item.emoji}</div>
-    <button class="btn-speak" id="speakBtn" onclick="speak('${w}')">🔊</button>
+    <button class="btn-speak hint-tap" id="speakBtn" onclick="this.classList.remove('hint-tap');speak('${w}')">🔊</button>
     <input class="type-input" id="typeInput" type="text"
            autocomplete="off" autocorrect="off" spellcheck="false"
            maxlength="${w.length + 4}"
@@ -707,8 +783,7 @@ function renderListen(item, card) {
     <div class="letter-feedback" id="letterFeedback"></div>
     <div class="result-badge" id="resultBadge"></div>
   `;
-  // Auto-speak on load
-  setTimeout(() => speak(w), 400);
+  // No auto-speak — mobile browsers block speech outside a direct user tap
   document.getElementById('typeInput').focus();
 }
 
@@ -895,7 +970,7 @@ function renderChoose(item, card) {
 
   card.innerHTML = `
     <div style="font-size:1rem;color:#888;font-weight:700;">🔊 Listen and choose the right word!</div>
-    <button class="btn-speak" onclick="speak('${correct}')">🔊</button>
+    <button class="btn-speak hint-tap" onclick="this.classList.remove('hint-tap');speak('${correct}')">🔊</button>
     <div class="choice-grid">
       ${options.map(opt => `
         <button class="choice-btn" onclick="checkChoice(this,'${opt}','${correct}')">
@@ -905,7 +980,7 @@ function renderChoose(item, card) {
     </div>
     <div class="result-badge" id="resultBadge"></div>
   `;
-  setTimeout(() => speak(correct), 400);
+  // No auto-speak — tap 🔊 to hear the word
 }
 
 function checkChoice(btn, chosen, correct) {
